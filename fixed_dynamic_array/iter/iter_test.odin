@@ -1,3 +1,5 @@
+#+test
+
 package fixed_dynamic_array_synchronized_iterator
 
 import fda ".."

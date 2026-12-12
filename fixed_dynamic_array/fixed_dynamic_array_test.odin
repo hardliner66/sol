@@ -1,3 +1,5 @@
+#+test
+
 package fixed_dynamic_array
 
 import "core:mem"

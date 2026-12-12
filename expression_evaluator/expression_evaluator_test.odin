@@ -1,3 +1,4 @@
+#+test
 #+feature dynamic-literals
 
 package expression_evaluator

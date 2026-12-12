@@ -1,3 +1,5 @@
+#+test
+
 package opaque
 
 import "core:testing"

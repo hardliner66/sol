@@ -1,3 +1,5 @@
+#+test
+
 package tests
 
 @(require) import "../expression_evaluator"

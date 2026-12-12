@@ -1,3 +1,5 @@
+#+test
+
 package stack_tracking_allocator
 
 import "core:mem"
