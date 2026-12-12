@@ -3,9 +3,60 @@
 package fixed_dynamic_array_synchronized_iterator
 
 import fda ".."
-import "core:log"
-
 import "core:testing"
+
+@(test)
+unordered_remove_before_current_preserves_current :: proc(t: ^testing.T) {
+	array := fda.create(int, 4)
+	defer fda.destroy(&array)
+
+	fda.push_back(&array, 1)
+	fda.push_back(&array, 2)
+	fda.push_back(&array, 3)
+	fda.push_back(&array, 4)
+
+	iter := make_sync_iter(&array)
+
+	item, _, ok := next_val(&iter)
+	testing.expect(t, ok && item == 1)
+	item, _, ok = next_val(&iter)
+	testing.expect(t, ok && item == 2)
+	item, _, ok = next_val(&iter)
+	testing.expect(t, ok && item == 3)
+
+	unordered_remove_index(&iter, 1)
+
+	item, _, ok = next_val(&iter)
+	testing.expect(t, ok && item == 3)
+}
+
+@(test)
+ordered_remove_before_current_preserves_current :: proc(t: ^testing.T) {
+	array := fda.create(int, 4)
+	defer fda.destroy(&array)
+
+	fda.push_back(&array, 1)
+	fda.push_back(&array, 2)
+	fda.push_back(&array, 3)
+	fda.push_back(&array, 4)
+
+	iter := make_sync_iter(&array)
+
+	item, _, ok := next_val(&iter)
+	testing.expect(t, ok && item == 1)
+	item, _, ok = next_val(&iter)
+	testing.expect(t, ok && item == 2)
+	item, _, ok = next_val(&iter)
+	testing.expect(t, ok && item == 3)
+
+	ordered_remove_index(&iter, 1)
+
+	item, _, ok = next_val(&iter)
+	testing.expect(t, ok && item == 3)
+
+	item, _, ok = next_val(&iter)
+	testing.expect(t, ok && item == 4)
+}
 
 @(test)
 tests :: proc(t: ^testing.T) {
@@ -44,15 +95,15 @@ tests :: proc(t: ^testing.T) {
 	fda.push_back(&array, 5)
 
 	// Iterate over the array
-	for item, index in next_val(&iter) {
-		testing.expect(t, item == array.data[index])
+	for loop_item, loop_index in next_val(&iter) {
+		testing.expect(t, loop_item == array.data[loop_index])
 	}
 
 	// Test removing elements during iteration
 	iter = make_sync_iter(&array, auto_reset = false)
-	for item, index in next_val(&iter) {
-		if item == 3 {
-			unordered_remove_index(&iter, index)
+	for loop_item, loop_index in next_val(&iter) {
+		if loop_item == 3 {
+			unordered_remove_index(&iter, loop_index)
 		}
 	}
 	testing.expectf(t, fda.len(array) == 3, "Expected length 2, got %d", fda.len(array))
@@ -61,8 +112,8 @@ tests :: proc(t: ^testing.T) {
 
 	// Test adding elements during iteration
 	iter = make_sync_iter(&array, auto_reset = false)
-	for item in next_val(&iter) {
-		if item == 5 {
+	for loop_item in next_val(&iter) {
+		if loop_item == 5 {
 			push_back(&iter, 6)
 		}
 	}

@@ -2,8 +2,9 @@
 
 package tests
 
-@(require) import "../expression_evaluator"
-@(require) import "../fixed_dynamic_array"
-@(require) import "../iter"
-@(require) import "../opaque"
-@(require) import "../stack_tracking_allocator"
+@(require) import _ "../expression_evaluator"
+@(require) import _ "../fixed_dynamic_array"
+@(require) import _ "../fixed_dynamic_array/iter"
+@(require) import _ "../iter"
+@(require) import _ "../opaque"
+@(require) import _ "../stack_tracking_allocator"

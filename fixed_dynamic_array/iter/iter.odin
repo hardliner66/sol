@@ -26,12 +26,6 @@ unordered_remove_index :: proc(
 	loc := #caller_location,
 ) #no_bounds_check {
 	fda.unordered_remove(it.state.array, index, loc)
-	if index < it.state.index {
-		// swap the currently processed item with the item at the index
-		// this is safe, because unordered_remove swaps the item at the last valid index
-		// with the deleted item
-		it.state.array.data[it.state.index] = it.state.array.data[index]
-	}
 	// don't update expected_len, so the iterator knows that the array has been modified
 }
 
@@ -41,7 +35,9 @@ ordered_remove_index :: proc(
 	loc := #caller_location,
 ) #no_bounds_check {
 	fda.ordered_remove(it.state.array, index, loc)
-	if index > it.state.index {
+	if index < it.state.index {
+		it.state.index -= 1
+	} else if index > it.state.index {
 		// if the index is greater than the current index, we need to decrement the expected length
 		// so the iterator will properly increment its index when called the next time
 		it.state.expected_len -= 1
