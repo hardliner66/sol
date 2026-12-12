@@ -14,6 +14,22 @@ test_basic_arithmetic :: proc(t: ^testing.T) {
 	result: f32
 	err: Error
 
+	result, err = eval("-5")
+	testing.expectf(t, err == nil, "Expected no error, got %v", err)
+	testing.expectf(t, equal(result, -5), "Expected -5, got %v", result)
+
+	result, err = eval("1 + -2")
+	testing.expectf(t, err == nil, "Expected no error, got %v", err)
+	testing.expectf(t, equal(result, -1), "Expected 1 + -2 to equal -1, got %v", result)
+
+	result, err = eval("(-2.5)")
+	testing.expectf(t, err == nil, "Expected no error, got %v", err)
+	testing.expectf(t, equal(result, -2.5), "Expected (-2.5) to equal -2.5, got %v", result)
+
+	result, err = eval("10 / -2")
+	testing.expectf(t, err == nil, "Expected no error, got %v", err)
+	testing.expectf(t, equal(result, -5), "Expected 10 / -2 to equal -5, got %v", result)
+
 	result, err = eval("1 + 2")
 	testing.expectf(t, err == nil, "Expected no error, got %v", err)
 	testing.expectf(t, equal(result, 3), "Expected 1 + 2 to equal 3, got %v", result)

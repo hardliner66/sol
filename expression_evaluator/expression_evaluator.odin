@@ -132,7 +132,8 @@ lex :: proc(text: string, tokens: []Token, allocator := context.allocator) -> (e
 		case '.':
 			inner := text[i:]
 			count := 0
-			for count < len(inner) && unicode.is_digit(rune(inner[count])) {
+			for count < len(inner) &&
+			    (unicode.is_digit(rune(inner[count])) || inner[count] == '.') {
 				count += 1
 			}
 			value, _ := strconv.parse_f64(inner[:count])
@@ -143,7 +144,19 @@ lex :: proc(text: string, tokens: []Token, allocator := context.allocator) -> (e
 			inner := text[i:]
 			count := 0
 			if ch == '-' {
-				if tokens[index - 1] != Paren.Open && tokens[index - 1] != Operator('(') {
+				next_is_number :=
+					i + 1 < len(text) &&
+					(unicode.is_digit(rune(text[i + 1])) || text[i + 1] == '.')
+				previous_is_value := false
+				if index > 0 {
+					#partial switch previous in tokens[index - 1] {
+					case Number, Identifier:
+						previous_is_value = true
+					case Paren:
+						previous_is_value = previous == Paren.Close
+					}
+				}
+				if !next_is_number || previous_is_value {
 					tokens[index] = Operator(ch)
 					index += 1
 					i += 1
