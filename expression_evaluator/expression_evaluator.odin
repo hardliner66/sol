@@ -137,7 +137,8 @@ lex :: proc(text: string, tokens: []Token, allocator := context.allocator) -> (e
 			for count < len(inner) && unicode.is_digit(rune(inner[count])) {
 				count += 1
 			}
-			tokens[index] = Number(f32(strconv.atof(inner[:count])))
+			value, _ := strconv.parse_f64(inner[:count])
+			tokens[index] = Number(f32(value))
 			index += 1
 			i += count
 		case '-', '0' ..= '9':
@@ -161,10 +162,12 @@ lex :: proc(text: string, tokens: []Token, allocator := context.allocator) -> (e
 				count += 1
 			}
 			if has_dot {
-				tokens[index] = Number(f32(strconv.atof(inner[:count])))
+				value, _ := strconv.parse_f64(inner[:count])
+				tokens[index] = Number(f32(value))
 				index += 1
 			} else {
-				tokens[index] = Number(i32(strconv.atoi(inner[:count])))
+				value, _ := strconv.parse_int(inner[:count])
+				tokens[index] = Number(i32(value))
 				index += 1
 			}
 			i += count

@@ -42,13 +42,13 @@ tests :: proc(t: ^testing.T) {
 	fda.push_back(&array, 5)
 
 	// Iterate over the array
-	for item, index in next(&iter) {
+	for item, index in next_val(&iter) {
 		testing.expect(t, item == array.data[index])
 	}
 
 	// Test removing elements during iteration
 	iter = make_sync_iter(&array, auto_reset = false)
-	for item, index in next(&iter) {
+	for item, index in next_val(&iter) {
 		if item == 3 {
 			unordered_remove_index(&iter, index)
 		}
@@ -59,7 +59,7 @@ tests :: proc(t: ^testing.T) {
 
 	// Test adding elements during iteration
 	iter = make_sync_iter(&array, auto_reset = false)
-	for item in next(&iter) {
+	for item in next_val(&iter) {
 		if item == 5 {
 			push_back(&iter, 6)
 		}
@@ -78,7 +78,7 @@ tests :: proc(t: ^testing.T) {
 	fda.push_back(&array, 8)
 	ok = reset(&iter)
 	testing.expect(t, ok)
-	item, index, ok = next(&iter)
+	item, index, ok = next_val(&iter)
 	testing.expect(t, ok)
 	testing.expect(t, item == 7)
 	testing.expect(t, index == 0)
@@ -86,6 +86,6 @@ tests :: proc(t: ^testing.T) {
 	// Test iterator dead state
 	iter = make_sync_iter(&array, auto_reset = false)
 	fda.clear(&array)
-	_, _, ok = next(&iter)
+	_, _, ok = next_val(&iter)
 	testing.expect(t, !ok)
 }

@@ -20,15 +20,14 @@ jobs:
         uses: actions/cache@v3
         with:
           path: odin_bin
-          key: odin-dev-2025-04
+          key: odin-dev-2026-12
 
       - name: Set up Odin
         if: steps.cache-odin.outputs.cache-hit != 'true'
         run: |
-          wget https://github.com/odin-lang/Odin/releases/download/dev-2025-04/odin-ubuntu-amd64-dev-2025-04.zip
-          unzip odin-ubuntu-amd64-dev-2025-04.zip
-          tar -xf dist.tar.gz
-          mv odin-linux-amd64-nightly+2025-04-03 odin_bin
+          wget https://github.com/odin-lang/Odin/releases/download/dev-2026-12/odin-linux-amd64-dev-2026-12.tar.gz
+          tar -xf odin-linux-amd64-dev-2026-12.tar.gz
+          mv odin-linux-amd64-* odin_bin
 
       - name: Run tests
         run: |

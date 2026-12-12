@@ -108,7 +108,7 @@ clear :: proc "contextless" (
 	it: ^$I/ba.State_Aware_Iterator(Fixed_Dynamic_Array_Synchronized_Iterator_State($T), T),
 ) {
 	fda.clear(it.state.array)
-	state.expected_len = 0
+	it.state.expected_len = 0
 }
 
 push_back_elems :: proc "contextless" (
@@ -120,8 +120,9 @@ push_back_elems :: proc "contextless" (
 	count := len(items)
 	ok = fda.push_back_elems(it.state.array, ..items)
 	if ok {
-		expected_len += count
+		it.state.expected_len += count
 	}
+	return
 }
 
 make_sync_iter :: proc(

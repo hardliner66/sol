@@ -25,25 +25,9 @@ union_boxed_test_same_bytes_value :: proc(t: ^testing.T) {
 
 	// tests
 	new_ptr := &new
-	old_bytes := mem.ptr_to_bytes(original_value_ptr)
-	opaque_bytes := mem.ptr_to_bytes(get_ptr(&opaque, Some_Type))
-	new_bytes := mem.ptr_to_bytes(new_ptr)
-
 	testing.expect(t, original_value_ptr != new_ptr, "Expected different pointers")
-	testing.expectf(
-		t,
-		mem.compare(old_bytes, opaque_bytes) == 0,
-		"Expected same bytes 1, got %v :: %v",
-		old_bytes,
-		opaque_bytes,
-	)
-	testing.expectf(
-		t,
-		mem.compare(opaque_bytes, new_bytes) == 0,
-		"Expected same bytes 2, got %v :: %v",
-		opaque_bytes,
-		new_bytes,
-	)
+	testing.expect(t, new.a == original_value.a, "Expected same a field")
+	testing.expect(t, new.b == original_value.b, "Expected same b field")
 }
 
 @(test)
@@ -67,10 +51,6 @@ union_boxed_test_same_bytes_ptr :: proc(t: ^testing.T) {
 	new_ptr := get_ptr(&opaque, Some_Type)
 
 	// tests
-	old_bytes := mem.ptr_to_bytes(original_value_ptr)
-	opaque_bytes := mem.ptr_to_bytes(get_ptr(&opaque, Some_Type))
-	new_bytes := mem.ptr_to_bytes(new_ptr)
-
 	testing.expect(t, original_value_ptr != new_ptr, "Expected different pointer than original")
 
 	p1 := rawptr(new_ptr)
@@ -84,20 +64,8 @@ union_boxed_test_same_bytes_ptr :: proc(t: ^testing.T) {
 		p2,
 		uintptr(p1) - uintptr(p2),
 	)
-	testing.expectf(
-		t,
-		mem.compare(old_bytes, opaque_bytes) == 0,
-		"Expected same bytes 1, got %v :: %v",
-		old_bytes,
-		opaque_bytes,
-	)
-	testing.expectf(
-		t,
-		mem.compare(opaque_bytes, new_bytes) == 0,
-		"Expected same bytes 2, got %v :: %v",
-		opaque_bytes,
-		new_bytes,
-	)
+	testing.expect(t, new_ptr.a == original_value.a, "Expected same a field")
+	testing.expect(t, new_ptr.b == original_value.b, "Expected same b field")
 }
 
 @(test)

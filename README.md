@@ -150,3 +150,10 @@ but it stores a stack trace for the allocation as well.
 
 This way you not only know where the allocation was made,
 but also what the call history was.
+
+Stack traces are captured using Odin's `core:debug/trace` and resolved when
+formatted. Initialize the allocator with `stack_tracking_allocator_init(&track,
+context.allocator)`; a separate trace context is no longer needed. Build with
+`-debug` to include source locations in traces.
+
+Run the demo with `just demo`.

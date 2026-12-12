@@ -1,7 +1,5 @@
-#+build windows
 package stack_tracking_allocator
 
-import "base:intrinsics"
 import "base:runtime"
 import "core:debug/trace"
 import "core:fmt"
@@ -10,7 +8,6 @@ import "core:os"
 import path "core:path/filepath"
 import "core:strings"
 import "core:sync"
-import win32 "core:sys/windows"
 
 STA_ODIN_ROOT_MARKER :: #config(
 	STA_ODIN_ROOT_MARKER,
@@ -18,16 +15,7 @@ STA_ODIN_ROOT_MARKER :: #config(
 )
 STA_FILTER_STDLIB :: #config(STA_FILTER_STDLIB, true)
 
-Context :: trace.Context
-init :: trace.init
-destroy :: trace.destroy
-Frame :: trace.Frame
-
-Stack_Frame :: struct {
-	using fl: trace.Frame_Location,
-	frame:    string,
-}
-Stack_Trace :: []Stack_Frame
+Stack_Trace :: trace.Capture_Const
 
 /*
 Allocation entry for the stack tracking allocator.
@@ -67,7 +55,6 @@ Stack_Tracking_Allocator :: struct {
 	allocation_map:    map[rawptr]Stack_Tracking_Allocator_Entry,
 	bad_free_callback: Stack_Tracking_Allocator_Bad_Free_Callback,
 	bad_free_array:    [dynamic]Stack_Tracking_Allocator_Bad_Free_Entry,
-	trace_context:     ^trace.Context,
 	internal_alloc:    mem.Allocator,
 }
 
@@ -81,12 +68,10 @@ allocate the tracked data.
 stack_tracking_allocator_init :: proc(
 	t: ^Stack_Tracking_Allocator,
 	backing_allocator: mem.Allocator,
-	trace_context: ^trace.Context,
 	internal_allocator := context.allocator,
 ) {
 	mem.tracking_allocator_init(&t.inner, backing_allocator, internal_allocator)
 	t.internal_alloc = internal_allocator
-	t.trace_context = trace_context
 	t.allocation_map.allocator = internal_allocator
 	t.bad_free_callback = stack_tracking_allocator_bad_free_callback_panic
 	t.bad_free_array.allocator = internal_allocator
@@ -162,10 +147,11 @@ stack_tracking_allocator_bad_free_callback_add_to_array :: proc(
 	t: ^Stack_Tracking_Allocator,
 	memory: rawptr,
 	location: runtime.Source_Code_Location,
+	stack_trace: Stack_Trace,
 ) {
 	append(
 		&t.bad_free_array,
-		Stack_Tracking_Allocator_Bad_Free_Entry{memory = memory, location = location},
+		Stack_Tracking_Allocator_Bad_Free_Entry{memory = memory, location = location, stack_trace = stack_trace},
 	)
 }
 
@@ -206,48 +192,16 @@ stack_tracking_allocator :: proc(data: ^Stack_Tracking_Allocator) -> mem.Allocat
 	return mem.Allocator{data = data, procedure = stack_tracking_allocator_proc}
 }
 
-@(private)
-resolve :: proc(
-	ctx: ^trace.Context,
-	frame: Frame,
-	allocator := context.allocator,
-) -> (
-	fl: Stack_Frame,
-) {
-	intrinsics.atomic_store(&ctx.in_resolve, true)
-	defer intrinsics.atomic_store(&ctx.in_resolve, false)
-
-	// NOTE(bill): Dbghelp is not thread-safe
-	win32.AcquireSRWLockExclusive(&ctx.impl.lock)
-	defer win32.ReleaseSRWLockExclusive(&ctx.impl.lock)
-
-	data: [size_of(win32.SYMBOL_INFOW) + size_of([256]win32.WCHAR)]byte
-	symbol := (^win32.SYMBOL_INFOW)(&data[0])
-	symbol.SizeOfStruct = size_of(symbol^)
-	symbol.MaxNameLen = 255
-	addr := fmt.aprintf("0x%x", frame, allocator = allocator)
-	fl.frame = addr
-	if win32.SymFromAddrW(ctx.impl.hProcess, win32.DWORD64(frame), &{}, symbol) {
-		fl.procedure, _ = win32.wstring_to_utf8(&symbol.Name[0], -1, allocator)
-	} else {
-		fmt.println(win32.GetLastError())
-		fl.procedure = "<unknown>"
-	}
-
-	line: win32.IMAGEHLP_LINE64
-	line.SizeOfStruct = size_of(line)
-	if win32.SymGetLineFromAddrW64(ctx.impl.hProcess, win32.DWORD64(frame), &{}, &line) {
-		fl.file_path, _ = win32.wstring_to_utf8(line.FileName, -1, allocator)
-		fl.line = i32(line.LineNumber)
-	}
-
-	return
-}
-
 format_stack_trace :: proc(data: ^Stack_Tracking_Allocator, stack_trace: Stack_Trace) -> string {
 	old_alloc := context.allocator
-	context.allocator = data.internal_alloc
+	old_temp_alloc := context.temp_allocator
+	arena: mem.Dynamic_Arena
+	mem.dynamic_arena_init(&arena, data.internal_alloc)
+	defer mem.dynamic_arena_destroy(&arena)
+	context.allocator = mem.dynamic_arena_allocator(&arena)
+	context.temp_allocator = context.allocator
 	defer context.allocator = old_alloc
+	defer context.temp_allocator = old_temp_alloc
 
 	sb: strings.Builder
 	strings.builder_init_none(&sb)
@@ -263,8 +217,20 @@ format_stack_trace :: proc(data: ^Stack_Tracking_Allocator, stack_trace: Stack_T
 	strings.write_string(&sb, strings.repeat("=", 78))
 	strings.write_string(&sb, "..|\n")
 
-	for fl, i in stack_trace {
+	locations, err := trace.resolve(stack_trace, data.internal_alloc, context.temp_allocator)
+	defer trace.locations_destroy(locations, data.internal_alloc)
+	if err != nil {
+		fmt.eprintfln("Could not resolve stack trace: %v", err)
+	}
+
+	for fl, i in locations {
 		file_path := fl.file_path
+		if file_path == "" && fl.procedure == "" {
+			continue
+		}
+		if STA_FILTER_STDLIB && strings.starts_with(file_path, ODIN_ROOT) {
+			continue
+		}
 		if strings.starts_with(file_path, ODIN_ROOT) {
 			file_path, _ = strings.replace(file_path, ODIN_ROOT, STA_ODIN_ROOT_MARKER, 1)
 		}
@@ -281,15 +247,14 @@ format_stack_trace :: proc(data: ^Stack_Tracking_Allocator, stack_trace: Stack_T
 		strings.write_string(&sb, strings.left_justify(fmt.aprintf("%d", i), 3, " "))
 		if !strings.starts_with(file_path, STA_ODIN_ROOT_MARKER) {
 			err: path.Relative_Error
-			file_path, err = path.rel(os.get_current_directory(), file_path)
+			cwd, _ := os.get_working_directory(context.allocator)
+			file_path, err = path.rel(cwd, file_path)
 			if err != nil {
 				file_path = fl.file_path
 			}
 		}
 
-		strings.write_string(&sb, " [")
-		strings.write_string(&sb, fl.frame)
-		strings.write_string(&sb, "] ")
+		strings.write_string(&sb, " ")
 		strings.write_string(&sb, procedure)
 		strings.write_string(&sb, "\n|---- ")
 		if path.is_abs(file_path) ||
@@ -308,7 +273,11 @@ format_stack_trace :: proc(data: ^Stack_Tracking_Allocator, stack_trace: Stack_T
 		strings.write_string(&sb, "\n")
 	}
 
-	return strings.to_string(sb)
+	text, alloc_err := strings.clone(strings.to_string(sb), data.internal_alloc)
+	if alloc_err != nil {
+		panic("Could not allocate formatted stack trace")
+	}
+	return text
 }
 
 print_stack_trace :: proc(data: ^Stack_Tracking_Allocator, stack_trace: Stack_Trace) {
@@ -317,34 +286,8 @@ print_stack_trace :: proc(data: ^Stack_Tracking_Allocator, stack_trace: Stack_Tr
 	defer context.allocator = old_alloc
 
 	text := format_stack_trace(data, stack_trace)
+	defer delete(text, data.internal_alloc)
 	runtime.print_string(text)
-}
-
-get_trace :: proc(data: ^Stack_Tracking_Allocator) -> []Stack_Frame {
-	old_alloc := context.allocator
-	context.allocator = data.internal_alloc
-	defer context.allocator = old_alloc
-
-	frame_list := make([dynamic]Stack_Frame)
-	ctx := data.trace_context
-	if !trace.in_resolve(ctx) {
-		buf: [64]Frame
-		frames := trace.frames(ctx, 1, buf[:])
-		for f in frames {
-			fl := resolve(ctx, f)
-			is_stdlib_function := strings.starts_with(fl.loc.file_path, ODIN_ROOT)
-			is_startup := fl.loc.procedure == "__scrt_common_main_seh"
-			if fl.loc.file_path == "" ||
-			   fl.loc.line == 0 ||
-			   is_startup ||
-			   is_stdlib_function when STA_FILTER_STDLIB else false {
-				continue
-			}
-			append(&frame_list, fl)
-
-		}
-	}
-	return frame_list[:]
 }
 
 stack_tracking_allocator_proc :: proc(
@@ -377,7 +320,7 @@ stack_tracking_allocator_proc :: proc(
 
 	sync.mutex_guard(&data.inner.mutex)
 
-	stack_trace := get_trace(data)
+	stack_trace := trace.capture()
 
 	if mode == .Query_Info {
 		info := (^mem.Allocator_Query_Info)(old_memory)

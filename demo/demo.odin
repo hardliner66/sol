@@ -2,12 +2,12 @@
 
 package demo
 
-RUN_FDA_DEMO :: #config(RUN_FDA_DEMO, false)
-RUN_EE_DEMO :: #config(RUN_EE_DEMO, false)
-RUN_ITER_DEMO :: #config(RUN_ITER_DEMO, false)
-RUN_OPAQUE_DEMO :: #config(RUN_OPAQUE_DEMO, false)
-RUN_STA_DEMO :: #config(RUN_STA_DEMO, false)
+RUN_FDA_DEMO :: #config(RUN_FDA_DEMO, true)
+RUN_EE_DEMO :: #config(RUN_EE_DEMO, true)
+RUN_ITER_DEMO :: #config(RUN_ITER_DEMO, true)
+RUN_OPAQUE_DEMO :: #config(RUN_OPAQUE_DEMO, true)
 RUN_RUSTIC_DEMO :: #config(RUN_RUSTIC_DEMO, true)
+RUN_STA_DEMO :: #config(RUN_STA_DEMO, true)
 
 import "core:fmt"
 import "core:mem"
@@ -27,14 +27,9 @@ run_showcase :: proc(sc: showcase, name: string, track: ^sta.Stack_Tracking_Allo
 	fmt.println()
 }
 
-global_trace_ctx: sta.Context
-
 main :: proc() {
-	sta.init(&global_trace_ctx)
-	defer sta.destroy(&global_trace_ctx)
-
 	track: sta.Stack_Tracking_Allocator
-	sta.stack_tracking_allocator_init(&track, context.allocator, &global_trace_ctx)
+	sta.stack_tracking_allocator_init(&track, context.allocator)
 	context.allocator = sta.stack_tracking_allocator(&track)
 
 	defer {
@@ -73,11 +68,14 @@ main :: proc() {
 	when RUN_OPAQUE_DEMO {
 		run_showcase(showcase_opaque, "Opaque", &track)
 	}
-	when RUN_STA_DEMO {
-		run_showcase(showcase_stack_tracking_allocator, "Stack Tracking Allocator", &track)
-	}
 	when RUN_RUSTIC_DEMO {
 		run_showcase(showcase_rustic, "Rustic", &track)
+	}
+
+	// Keep this demo last, to keep its output together with
+	// the stack tracking allocator information
+	when RUN_STA_DEMO {
+		run_showcase(showcase_stack_tracking_allocator, "Stack Tracking Allocator", &track)
 	}
 
 	free_all(log_alloc)

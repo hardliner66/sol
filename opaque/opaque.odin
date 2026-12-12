@@ -199,7 +199,7 @@ get_value_safe_boxed :: proc "contextless" (
 }
 
 get_value_safe_union :: proc(op: $O/Opaque($MaxSizeIfInline), $T: typeid) -> (value: T, ok: bool) {
-	switch &o in op {
+	switch o in op {
 	case Opaque_Inline(MaxSizeIfInline):
 		return get_value_safe_inline(o, T)
 	case Opaque_Boxed:
@@ -273,7 +273,7 @@ get_value_boxed :: proc "contextless" (opaque: Opaque_Boxed, $T: typeid) -> T {
 }
 
 get_value_union :: proc(op: Opaque($MaxSizeIfInline), $T: typeid) -> T {
-	switch &o in op {
+	switch o in op {
 	case Opaque_Inline(MaxSizeIfInline):
 		return get_value_inline(o, T)
 	case Opaque_Boxed:
