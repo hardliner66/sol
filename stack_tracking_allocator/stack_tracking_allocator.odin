@@ -151,7 +151,11 @@ stack_tracking_allocator_bad_free_callback_add_to_array :: proc(
 ) {
 	append(
 		&t.bad_free_array,
-		Stack_Tracking_Allocator_Bad_Free_Entry{memory = memory, location = location, stack_trace = stack_trace},
+		Stack_Tracking_Allocator_Bad_Free_Entry {
+			memory = memory,
+			location = location,
+			stack_trace = stack_trace,
+		},
 	)
 }
 

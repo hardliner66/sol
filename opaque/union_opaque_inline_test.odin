@@ -139,8 +139,7 @@ union_inline_test_opaque_large_struct :: proc(t: ^testing.T) {
 
 @(test)
 union_inline_test_opaque_zero_sized_type :: proc(t: ^testing.T) {
-	Zero_Sized_Type :: struct {
-	}
+	Zero_Sized_Type :: struct {}
 	zero_value := Zero_Sized_Type{}
 
 	opaque: Opaque(size_of(Zero_Sized_Type)) = make_opaque(zero_value)

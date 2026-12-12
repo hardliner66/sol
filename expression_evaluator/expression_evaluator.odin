@@ -41,8 +41,7 @@ Invalid_Character :: struct {
 	character: rune,
 }
 
-Incomplete_Expression :: struct {
-}
+Incomplete_Expression :: struct {}
 
 Parse_Error :: union {
 	Invalid_Character,
@@ -50,8 +49,7 @@ Parse_Error :: union {
 }
 
 when !DIVISION_BY_ZERO_RETURNS_ZERO {
-	Division_By_Zero :: struct {
-	}
+	Division_By_Zero :: struct {}
 }
 
 Eval_Error :: union {

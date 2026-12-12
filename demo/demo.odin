@@ -54,7 +54,7 @@ main :: proc() {
 	pool: mem.Dynamic_Arena
 	mem.dynamic_arena_init(&pool)
 	defer mem.dynamic_arena_destroy(&pool)
-	log_alloc = mem.dynamic_arena_allocator(&pool)
+	log_alloc := mem.dynamic_arena_allocator(&pool)
 
 	when RUN_FDA_DEMO {
 		run_showcase(showcase_fixed_dynamic_array, "Fixed Dynamic Array", &track)

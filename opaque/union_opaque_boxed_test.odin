@@ -165,8 +165,7 @@ union_boxed_test_opaque_large_struct :: proc(t: ^testing.T) {
 
 @(test)
 union_boxed_test_opaque_zero_sized_type :: proc(t: ^testing.T) {
-	Zero_Sized_Type :: struct {
-	}
+	Zero_Sized_Type :: struct {}
 	zero_value := Zero_Sized_Type{}
 
 	o, err := make_opaque_boxed(zero_value)

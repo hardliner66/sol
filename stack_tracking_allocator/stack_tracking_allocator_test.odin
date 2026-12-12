@@ -38,6 +38,10 @@ test_bad_free_trace :: proc(t: ^testing.T) {
 	err := mem.free(&untracked, stack_tracking_allocator(&track))
 	testing.expect(t, err == nil, "Bad free callback should handle the pointer")
 	if testing.expect(t, len(track.bad_free_array) == 1, "Bad free should be recorded") {
-		testing.expect(t, track.bad_free_array[0].stack_trace.len > 0, "Bad free should have a stack trace")
+		testing.expect(
+			t,
+			track.bad_free_array[0].stack_trace.len > 0,
+			"Bad free should have a stack trace",
+		)
 	}
 }
