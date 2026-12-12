@@ -41,10 +41,15 @@ Invalid_Character :: struct {
 	character: rune,
 }
 
+Invalid_Number :: struct {
+	text: string,
+}
+
 Incomplete_Expression :: struct {}
 
 Parse_Error :: union {
 	Invalid_Character,
+	Invalid_Number,
 	Incomplete_Expression,
 }
 
@@ -136,7 +141,11 @@ lex :: proc(text: string, tokens: []Token, allocator := context.allocator) -> (e
 			    (unicode.is_digit(rune(inner[count])) || inner[count] == '.') {
 				count += 1
 			}
-			value, _ := strconv.parse_f64(inner[:count])
+			value, ok := strconv.parse_f64(inner[:count])
+			if !ok {
+				err = Parse_Error(Invalid_Number{inner[:count]})
+				return
+			}
 			tokens[index] = Number(f32(value))
 			index += 1
 			i += count
@@ -173,11 +182,19 @@ lex :: proc(text: string, tokens: []Token, allocator := context.allocator) -> (e
 				count += 1
 			}
 			if has_dot {
-				value, _ := strconv.parse_f64(inner[:count])
+				value, ok := strconv.parse_f64(inner[:count])
+				if !ok {
+					err = Parse_Error(Invalid_Number{inner[:count]})
+					return
+				}
 				tokens[index] = Number(f32(value))
 				index += 1
 			} else {
-				value, _ := strconv.parse_int(inner[:count])
+				value, ok := strconv.parse_int(inner[:count])
+				if !ok {
+					err = Parse_Error(Invalid_Number{inner[:count]})
+					return
+				}
 				tokens[index] = Number(i32(value))
 				index += 1
 			}
@@ -284,7 +301,8 @@ parse_primary :: proc(p: ^Parser, eb: ^Expression_Block) -> (id: int, err: Parse
 		id = parse_expr_with_precedence(p, eb, 0) or_return
 
 		if expect_token(p, Paren.Close) == nil {
-			panic("Expected closing parenthesis")
+			err = Incomplete_Expression{}
+			return
 		}
 		return
 	}
@@ -436,6 +454,10 @@ parse :: proc(
 		precedence = pm,
 	}
 	eb.start = parse_expr_with_precedence(&parser, &eb, 0) or_return
+	if parser.pos < len(parser.tokens) && parser.tokens[parser.pos] != nil {
+		err = Parse_Error(Incomplete_Expression{})
+		return
+	}
 	return
 }
 

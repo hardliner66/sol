@@ -7,4 +7,5 @@ package tests
 @(require) import _ "../fixed_dynamic_array/iter"
 @(require) import _ "../iter"
 @(require) import _ "../opaque"
+@(require) import _ "../rustic"
 @(require) import _ "../stack_tracking_allocator"

@@ -115,4 +115,16 @@ test_error_handling :: proc(t: ^testing.T) {
 
 	_, err = eval("1 +")
 	testing.expectf(t, err != nil, "Expected an error for incomplete expression")
+
+	_, err = eval("(1")
+	testing.expectf(t, err != nil, "Expected an error for a missing closing parenthesis")
+
+	_, err = eval("1)")
+	testing.expectf(t, err != nil, "Expected an error for trailing closing parenthesis")
+
+	_, err = eval(".")
+	testing.expectf(t, err != nil, "Expected an error for malformed number")
+
+	_, err = eval("1.2.3")
+	testing.expectf(t, err != nil, "Expected an error for malformed number")
 }

@@ -1,7 +1,5 @@
 package rustic
 
-import "core:fmt"
-
 Ok :: struct($T: typeid) {
 	value: T,
 }
@@ -35,7 +33,7 @@ unwrap_result :: proc(res: Result($T, $E), loc := #caller_location) -> T {
 	case Ok(T):
 		return v.value
 	case Err(E):
-		panic(fmt.aprintf("Called unwrap on an Err value: %v", v.value), loc)
+		panic("Called unwrap on an Err value", loc)
 	}
 	panic("How did you get here?")
 }
@@ -107,8 +105,10 @@ map_with :: proc {
 
 map_err :: proc(res: Result($T, $E), f: proc(_: E) -> $U) -> Result(T, U) {
 	#partial switch v in res {
-	case Err(T):
-		return f(v.value)
+	case Ok(T):
+		return ok(v.value)
+	case Err(E):
+		return err(f(v.value))
 	}
-	return res
+	panic("unreachable")
 }
